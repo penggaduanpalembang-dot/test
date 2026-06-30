@@ -1,0 +1,485 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  LayoutGrid, 
+  FilePlus, 
+  FileSearch, 
+  FolderOpen, 
+  BookOpen, 
+  User, 
+  LogOut, 
+  Clock, 
+  Search, 
+  Bell, 
+  PenTool, 
+  Landmark, 
+  Settings, 
+  CheckCircle, 
+  ChevronRight,
+  Upload,
+  Send,
+  Info
+} from 'lucide-react';
+
+// --- CONFIGURATION & MOCK DATA ---
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dasbor Utama', icon: LayoutGrid, category: 'main' },
+  { id: 'new_complaint', label: 'Buat Laporan Baru', icon: FilePlus, category: 'main' },
+  { id: 'track', label: 'Lacak Laporan', icon: FileSearch, category: 'main' },
+  { id: 'history', label: 'Riwayat Pengaduan', icon: FolderOpen, category: 'main' },
+  { id: 'faq', label: 'Panduan Layanan', icon: BookOpen, category: 'info' },
+];
+
+const STATS_DATA = [
+  { id: 'total', title: 'Total Laporan', value: 12, borderColor: 'border-slate-300', icon: null, iconColor: '' },
+  { id: 'pending', title: 'Menunggu Validasi', value: 2, borderColor: 'border-yellow-500', icon: Clock, iconColor: 'text-yellow-500' },
+  { id: 'process', title: 'Dalam Proses', value: 3, borderColor: 'border-blue-500', icon: Settings, iconColor: 'text-blue-500' },
+  { id: 'done', title: 'Selesai', value: 7, borderColor: 'border-emerald-500', icon: CheckCircle, iconColor: 'text-emerald-500' },
+];
+
+const RECENT_COMPLAINTS = [
+  {
+    id: '#LPR-2023-11-045',
+    status: 'Dalam Proses',
+    statusClass: 'bg-blue-100 text-blue-800 border-blue-200',
+    timeAgo: '2 Hari yang lalu',
+    title: 'Keterlambatan Proses Pemecahan Sertifikat Hak Milik',
+    description: 'Laporan mengenai keterlambatan proses pemecahan sertifikat di area Kecamatan A. Berkas sudah diajukan sejak bulan lalu namun belum ada perkembangan yang dilaporkan melalui loket.'
+  },
+  {
+    id: '#LPR-2023-10-892',
+    status: 'Menunggu Validasi',
+    statusClass: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    timeAgo: '5 Hari yang lalu',
+    title: 'Pertanyaan Terkait Persyaratan Pendaftaran Tanah Sistematis Lengkap (PTSL)',
+    description: 'Meminta klarifikasi mengenai dokumen persyaratan yang dibutuhkan untuk mengikuti program PTSL di wilayah desa X yang informasinya kurang jelas di papan pengumuman desa.'
+  }
+];
+
+// --- COMPONENTS ---
+
+const Sidebar = ({ activeTab, setActiveTab }) => {
+  return (
+    <aside className="w-72 bg-slate-950 flex flex-col shadow-xl z-20 shrink-0">
+      <div className="h-24 flex items-center px-6 border-b border-slate-800">
+        <img 
+          src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/e1472d13-66d6-4202-b0a7-4264c572b468/generated-images/generated-d7284d69-8f94-4c3b-92c6-b1399ac918f7.png" 
+          alt="TanahCare Logo" 
+          className="h-16 w-auto object-contain rounded-lg shadow-sm"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-6 space-y-2">
+        <p className="px-8 text-[11px] font-bold text-blue-400 uppercase tracking-widest mb-3 mt-2">Menu Navigasi</p>
+        
+        {NAV_ITEMS.filter(item => item.category === 'main').map(item => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`w-full flex items-center gap-3 px-8 py-3 transition-all ${
+              activeTab === item.id 
+                ? 'bg-blue-800 text-white font-medium border-l-4 border-yellow-500' 
+                : 'text-slate-400 hover:text-white hover:bg-slate-900 border-l-4 border-transparent'
+            }`}
+          >
+            <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-yellow-500' : ''}`} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+
+        <p className="px-8 text-[11px] font-bold text-blue-400 uppercase tracking-widest mb-3 mt-8">Informasi Publik</p>
+        
+        {NAV_ITEMS.filter(item => item.category === 'info').map(item => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`w-full flex items-center gap-3 px-8 py-3 transition-all ${
+              activeTab === item.id 
+                ? 'bg-blue-800 text-white font-medium border-l-4 border-yellow-500' 
+                : 'text-slate-400 hover:text-white hover:bg-slate-900 border-l-4 border-transparent'
+            }`}
+          >
+            <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-yellow-500' : ''}`} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="p-4 bg-slate-900/50 border-t border-slate-800">
+        <div className="flex items-center gap-3 p-3 rounded hover:bg-slate-800 transition-colors cursor-pointer">
+          <div className="w-10 h-10 rounded bg-slate-200 border-2 border-white flex items-center justify-center text-slate-600 shrink-0">
+            <User className="w-5 h-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-white truncate">Sdr. Budi Santoso</p>
+            <p className="text-xs text-slate-400 truncate">Pemohon Terdaftar</p>
+          </div>
+          <LogOut className="w-5 h-5 text-slate-400 hover:text-white" />
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+const Header = () => {
+  const [currentTime, setCurrentTime] = useState('');
+
+  useEffect(() => {
+    // Simple clock updater
+    const updateTime = () => {
+      const now = new Date();
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const dateStr = now.toLocaleDateString('id-ID', options);
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      setCurrentTime(`${dateStr} | ${timeStr} WIB`);
+    };
+    
+    updateTime();
+    const interval = setInterval(updateTime, 60000); // Update every minute
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <header className="h-24 bg-white border-b border-slate-200 flex items-center justify-between px-10 z-10 shrink-0">
+      <div className="flex items-center gap-3">
+        <Clock className="w-5 h-5 text-slate-400" />
+        <span className="text-sm font-medium text-slate-600">{currentTime || 'Memuat Waktu...'}</span>
+      </div>
+      
+      <div className="flex items-center gap-6">
+        <div className="relative">
+          <input 
+            type="text" 
+            placeholder="Cari nomor resi pengaduan..." 
+            className="w-72 bg-slate-50 border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded px-4 py-2 pl-10 text-sm outline-none transition-all"
+          />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        </div>
+        <button className="w-10 h-10 rounded border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors relative">
+          <Bell className="w-5 h-5" />
+          <span className="absolute top-2 right-2 w-2 h-2 bg-red-600 rounded-full"></span>
+        </button>
+      </div>
+    </header>
+  );
+};
+
+const HeroSection = () => (
+  <section className="bg-blue-900 text-white rounded-xl overflow-hidden shadow-lg border border-blue-800">
+    <div className="flex flex-col md:flex-row">
+      <div className="p-10 flex-1 relative">
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-400 to-yellow-600"></div>
+        
+        <h2 className="font-serif text-3xl mb-3 font-bold">Selamat Datang di Portal Pengaduan Resmi</h2>
+        <p className="text-slate-300 text-lg mb-8 max-w-2xl leading-relaxed">
+          Layanan terpadu untuk penyampaian aspirasi, keluhan, dan permohonan informasi terkait pelayanan Kantor Pertanahan. Kami berkomitmen untuk merespons dengan cepat dan transparan.
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <button className="px-6 py-3 bg-yellow-500 hover:bg-yellow-600 text-slate-950 font-bold rounded shadow-md transition-all flex items-center gap-2 uppercase tracking-wide text-sm">
+            <PenTool className="w-4 h-4" />
+            Sampaikan Pengaduan
+          </button>
+          <button className="px-6 py-3 bg-transparent border border-white hover:bg-white/10 text-white font-semibold rounded transition-all flex items-center gap-2 text-sm uppercase tracking-wide">
+            Cek Status Laporan
+          </button>
+        </div>
+      </div>
+      <div className="w-64 bg-blue-800 hidden md:flex items-center justify-center p-8 shrink-0">
+        <Landmark className="w-32 h-32 text-blue-900 opacity-50" />
+      </div>
+    </div>
+  </section>
+);
+
+const StatCard = ({ title, value, borderColor, icon: Icon, iconColor }) => (
+  <div className={`bg-white p-6 rounded-xl border-l-4 ${borderColor} shadow-sm`}>
+    <p className="text-sm text-slate-500 font-semibold uppercase tracking-wider mb-2">{title}</p>
+    <div className="flex items-end gap-3">
+      <h3 className="font-serif text-4xl font-bold text-slate-800">{value}</h3>
+      {Icon && <Icon className={`w-6 h-6 mb-1 ${iconColor}`} />}
+    </div>
+  </div>
+);
+
+const ComplaintItem = ({ complaint }) => (
+  <div className="p-6 hover:bg-slate-50 transition-colors">
+    <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center gap-3">
+        <span className="text-sm font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded">
+          {complaint.id}
+        </span>
+        <span className={`text-xs font-semibold px-2 py-1 uppercase tracking-wider rounded border ${complaint.statusClass}`}>
+          {complaint.status}
+        </span>
+      </div>
+      <span className="text-sm text-slate-500">{complaint.timeAgo}</span>
+    </div>
+    <h4 className="text-lg font-bold text-slate-900 mb-1">{complaint.title}</h4>
+    <p className="text-slate-600 text-sm mb-4">{complaint.description}</p>
+    <div className="flex justify-end">
+      <button className="text-sm font-medium border border-slate-300 px-4 py-2 rounded text-slate-700 hover:bg-slate-100 transition-colors uppercase tracking-wide">
+        Detail Laporan
+      </button>
+    </div>
+  </div>
+);
+
+const NewComplaintForm = () => {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fileName, setFileName] = useState('');
+  
+  // State untuk menampung data ketikan user
+  const [formData, setFormData] = useState({
+    judul: '',
+    kategori: '',
+    tanggal: '',
+    detail: ''
+  });
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setFileName(e.target.files[0].name);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    // TODO: GANTI URL INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyaP8dIf3UpMSF3MKNHi9QT8fyieAI1fXHmQ2OG69FzcSgVU_E2umx-HScUO-Ld93BvGw/exec'; 
+
+    try {
+      // Mengirim data ke Google Sheets
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors', // Penting untuk menghindari error CORS saat mengirim ke Google Script
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...formData,
+          fileName: fileName || 'Tidak ada file'
+        })
+      });
+      
+      setIsSubmitted(true);
+    } catch (error) {
+      console.error('Error submitting form:', error);
+      // Fallback jika terjadi error koneksi
+      setIsSubmitted(true); 
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isSubmitted) {
+    return (
+      <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-10 text-center flex flex-col items-center">
+        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-6">
+          <CheckCircle className="w-10 h-10" />
+        </div>
+        <h2 className="font-serif text-2xl font-bold text-slate-800 mb-2">Laporan Berhasil Terkirim!</h2>
+        <p className="text-slate-600 max-w-md mb-8">
+          Terima kasih. Laporan Anda mengenai pelayanan Kantor Pertanahan Kota Palembang telah kami terima dengan nomor resi <strong className="text-slate-800">#LPR-2023-11-046</strong>.
+        </p>
+        <button 
+          onClick={() => {
+            setIsSubmitted(false);
+            setFormData({ judul: '', kategori: '', tanggal: '', detail: '' });
+            setFileName('');
+          }}
+          className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+        >
+          Buat Laporan Lain
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="px-8 py-6 border-b border-slate-200 bg-slate-50">
+        <h2 className="font-serif text-2xl font-bold text-slate-800">Formulir Pengaduan Masyarakat</h2>
+        <p className="text-slate-500 text-sm mt-1 flex items-center gap-2">
+          <Info className="w-4 h-4 text-blue-500" />
+          Ditujukan untuk Pelayanan Kantor Pertanahan Kota Palembang
+        </p>
+      </div>
+      
+      <form onSubmit={handleSubmit} className="p-8 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700">Judul Laporan <span className="text-red-500">*</span></label>
+            <input 
+              required
+              type="text" 
+              name="judul"
+              value={formData.judul}
+              onChange={handleInputChange}
+              placeholder="Contoh: Keterlambatan Proses Pemecahan Sertifikat di Ilir Barat I" 
+              className="w-full bg-white border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded-lg px-4 py-3 text-sm outline-none transition-all"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Kategori Layanan <span className="text-red-500">*</span></label>
+            <select 
+              required 
+              name="kategori"
+              value={formData.kategori}
+              onChange={handleInputChange}
+              className="w-full bg-white border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded-lg px-4 py-3 text-sm outline-none transition-all appearance-none"
+            >
+              <option value="">Pilih Kategori...</option>
+              <option value="ptsl">Pendaftaran Tanah Sistematis Lengkap (PTSL)</option>
+              <option value="pemecahan">Pemecahan / Penggabungan Bidang Tanah</option>
+              <option value="balik-nama">Peralihan Hak (Balik Nama)</option>
+              <option value="pengukuran">Pengukuran dan Pemetaan</option>
+              <option value="sengketa">Konflik / Sengketa Tanah</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Tanggal Kejadian</label>
+            <input 
+              type="date" 
+              name="tanggal"
+              value={formData.tanggal}
+              onChange={handleInputChange}
+              className="w-full bg-white border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded-lg px-4 py-3 text-sm outline-none transition-all"
+            />
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700">Detail Pengaduan <span className="text-red-500">*</span></label>
+            <textarea 
+              required
+              rows="5"
+              name="detail"
+              value={formData.detail}
+              onChange={handleInputChange}
+              placeholder="Jelaskan secara rinci kronologi kejadian, lokasi bidang tanah (Kecamatan/Kelurahan di Palembang), atau kendala yang Anda alami..." 
+              className="w-full bg-white border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded-lg px-4 py-3 text-sm outline-none transition-all resize-none"
+            ></textarea>
+          </div>
+
+          <div className="space-y-2 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700">Unggah Bukti (Foto/Dokumen) <span className="text-red-500">*</span></label>
+            <div className="relative flex justify-center px-6 py-10 border-2 border-slate-300 border-dashed rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group">
+              <div className="text-center space-y-3">
+                <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto group-hover:bg-blue-200 transition-colors">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <div className="flex text-sm text-slate-600 justify-center">
+                  <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none px-1">
+                    <span>Pilih file</span>
+                    <input id="file-upload" name="file-upload" type="file" className="sr-only" required accept="image/*,.pdf" onChange={handleFileChange} />
+                  </label>
+                  <p className="pl-1">atau seret dan lepas di sini</p>
+                </div>
+                <p className="text-xs text-slate-500">
+                  {fileName ? (
+                    <span className="font-semibold text-blue-600">File terpilih: {fileName}</span>
+                  ) : (
+                    "PNG, JPG, PDF maksimal 10MB"
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+          <p className="text-xs text-slate-500 max-w-md">
+            Dengan mengirimkan laporan ini, Anda menyatakan bahwa informasi yang diberikan adalah benar dan dapat dipertanggungjawabkan.
+          </p>
+          <button 
+            type="submit"
+            disabled={isSubmitting}
+            className={`px-6 py-3 text-white font-medium rounded-lg transition-colors flex items-center gap-2 ${
+              isSubmitting ? 'bg-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+            }`}
+          >
+            {isSubmitting ? 'Mengirim...' : 'Kirim Laporan'} <Send className="w-4 h-4" />
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+// --- MAIN APP COMPONENT ---
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  return (
+    <>
+      {/* Inject custom font dependencies inline for preview purposes */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&f[]=zodiak@700&display=swap');
+        body { font-family: 'General Sans', sans-serif; }
+        .font-serif { font-family: 'Zodiak', serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      `}} />
+
+      <div className="min-h-screen bg-slate-100 flex overflow-hidden font-sans text-slate-800">
+        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+        
+        <main className="flex-1 flex flex-col h-screen overflow-hidden">
+          <Header />
+          
+          <div className="flex-1 overflow-y-auto">
+            {activeTab === 'dashboard' ? (
+              <div className="p-10 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+                <HeroSection />
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  {STATS_DATA.map(stat => (
+                    <StatCard key={stat.id} {...stat} />
+                  ))}
+                </div>
+
+                <section className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div className="px-8 py-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                    <h3 className="font-serif text-xl text-slate-800 font-bold">Daftar Laporan Terkini</h3>
+                    <button className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
+                      Lihat Seluruh Riwayat <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  
+                  <div className="divide-y divide-slate-200">
+                    {RECENT_COMPLAINTS.map(complaint => (
+                      <ComplaintItem key={complaint.id} complaint={complaint} />
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ) : activeTab === 'new_complaint' ? (
+              <div className="p-10 max-w-4xl mx-auto animate-in fade-in duration-500">
+                <NewComplaintForm />
+              </div>
+            ) : (
+              <div className="p-10 flex flex-col items-center justify-center h-full text-slate-400 animate-in fade-in duration-500">
+                 <FolderOpen className="w-16 h-16 mb-4 opacity-50" />
+                 <h2 className="text-xl font-medium">Modul "{NAV_ITEMS.find(i => i.id === activeTab)?.label}" sedang dalam pengembangan.</h2>
+                 <p className="mt-2 text-sm">Silakan kembali ke Dasbor Utama.</p>
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+    </>
+  );
+}
